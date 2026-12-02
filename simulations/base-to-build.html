@@ -398,16 +398,6 @@ body:not(.v-circle) .below .hd{display:flex;gap:12px;align-items:center;margin-b
   .fpop{font-size:10.5px;padding:2px 6px;min-height:24px}
   .wbtn{font-size:11px}
 }
-/* Mission Control overlay: the clock strip, the wall screen text and the Go / No Go board */
-.mhud{left:0;right:0;top:0;display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:4px 10px;font-size:12px;font-weight:700;color:var(--text);background:color-mix(in srgb,var(--card) 88%,transparent);border-bottom:1px solid var(--line)}
-.mhud span{color:var(--muted);font-weight:600;margin-right:5px;text-transform:uppercase;font-size:10.5px;letter-spacing:.05em}
-.mscreen,.mboard{font-size:11.5px;line-height:1.35;color:var(--text)}
-.mscreen{max-width:24%}
-.mscreen small,.mboard small{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 2px}
-.mscreen b{display:block;font-size:13px}
-.mboard div{display:flex;justify-content:space-between;gap:12px;min-width:110px;font-size:11px}
-.mboard b.go{color:var(--good)}.mboard b.q{color:var(--adam)}
-@media (max-width:700px){.mhud{font-size:10px;gap:8px;padding:2px 6px}.mhud span{font-size:8.5px}.mscreen,.mboard{font-size:8.5px}.mscreen b{font-size:9.5px}.mscreen small,.mboard small{font-size:7.5px;margin-top:12px}.mboard div{min-width:70px;font-size:8.5px}.mhud>div:last-child,.wlong{display:none}.mhud{gap:8px}.wbtn{padding:0 7px}}
 /* chat window */
 .loghd,.chathd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .loghd h2,.chathd h2{margin:0}
@@ -457,7 +447,6 @@ body.nochat .chat ol{display:none}
       <div class="speed views" role="group" aria-label="Theme"><span class="sl" aria-hidden="true">Theme</span>
         <button data-v="circle" aria-pressed="true">Circle</button>
         <button data-v="office" aria-pressed="false">Office</button>
-        <button data-v="mission" aria-pressed="false">Mission</button>
       </div>
       <button id="theme" aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
       <button id="restart" aria-label="Restart">&#8634;</button>
@@ -553,7 +542,7 @@ body.nochat .chat ol{display:none}
         <tr><td>Interactions</td><td>Each message Human typed to the agents in the sessions for this project, counted up to each step. Commands like /wrap and system notes are left out</td></tr>
         <tr><td>Tokens</td><td>Every model call in the run&#x27;s session log, up to each step: new input, cached re-reads and output. The main chat counts as Ovy and each subagent as its agent. The test stakeholder and helpers are left out</td></tr>
         <tr><td>Conversations</td><td>The chat window plays real messages from the session logs: Ovy&#x27;s briefs and the agents&#x27; hand-backs, the stakeholder interview, and Human&#x27;s replies at each gate. Messages are cut to fit, never reworded</td></tr>
-        <tr><td>Themes</td><td>Circle, Office and Mission play the same steps and numbers. The Office theme is inspired by Pixel Base (github.com/absolutegravitas/pixel-base, MIT). All art is drawn with code</td></tr>
+        <tr><td>Themes</td><td>Circle and Office play the same steps and numbers. The Office theme is inspired by Pixel Base (github.com/absolutegravitas/pixel-base, MIT). All art is drawn with code</td></tr>
       </tbody>
     </table>
     </div></div>
@@ -838,7 +827,7 @@ narrow.addEventListener('change',()=>{if(idx>=0)render(idx,false);});
    steps. Office is drawn with code on
    a small canvas, with the text, links and buttons laid over it as normal page elements.
    ===================================================================================== */
-const VIEWS=['circle','office','mission'];
+const VIEWS=['circle','office'];
 let VIEW='circle';try{const v=localStorage.getItem('sim-view');if(VIEWS.includes(v))VIEW=v;}catch(e){}
 const SHORT=WHO.replace(/^the /,'').split(' (')[0].replace(/^./,c=>c.toUpperCase());
 const WHOS={ovy:'Ovy',gary:'Gary',kewpie:'Kewpie',viktor:'Viktor',jennifer:'Jennifer',human:'Human',stakeholder:SHORT,adam:'Human'};
@@ -848,7 +837,6 @@ const avatar=w=>A[w]&&A[w].img?`<img class="cav" src="${A[w].img}" alt="" style=
 const LEG={
   circle:'<span><i class="lg mv"></i>Work moves between agents</span><span><i class="lg hand"></i>Handover after approval</span><span><i class="lg spoke"></i>Output being made</span>',
   office:'<span>At a desk: working</span><span>? Ovy waiting for Human\'s approval</span><span>Meeting room: interviews and handovers</span><span>Lounge: not working right now</span><span>Every output is filed in the Files cabinet</span>',
-  mission:'<span>Each approved stage adds a section to the rocket</span><span>Go / No Go board: ? means waiting for Human, the Flight Director</span><span>Handovers slide along the consoles</span><span>Every output is filed in the Mission Log</span>'
 };
 
 /* ---------- files: every output so far, grouped by stage ---------- */
@@ -1075,100 +1063,6 @@ function officeOverlay(now){
   fit(WL.querySelector('.wbtn'));
 }
 
-/* ================= Mission Control ================= */
-/* A flat, front-on control room. Each stage adds a section to the rocket on the wall screen,
-   the Go / No Go board marks the gates, the Human is the Flight Director, files go to the Mission Log. */
-const MPOS={gary:[66,150],kewpie:[136,150],viktor:[206,150],jennifer:[276,150],ovy:[346,150],human:[210,214],adam:[210,214],stakeholder:[256,214]};
-const MLOG=[372,206,40,46],ROCK={x:202,w:16,base:116,h:14};
-const STC=k=>[null,'gary','kewpie','viktor','jennifer','adam'][k];
-let MC={say:null},MO={};
-const GATES=E.map((e,j)=>e.gate?j:-1).filter(j=>j>=0);
-/* approved stages are whole; the stage being built fills as its steps go by, up to its gate */
-function rocketFill(k,i,ph,ok){if(k<=ok)return 1;if(k>ok+1)return 0;const s=k===1?0:(GATES[k-2]??E.length-2)+1,e=GATES[k-1]??E.length-1;return Math.max(.08,Math.min(.95,(i-s+ph)/(e-s+1)));}
-function approvedAt(i,ph){let n=E.slice(0,i).filter(x=>x.gate).length;if(E[i]&&E[i].gate&&ph>=.45)n++;return Math.min(5,n);}
-function mPerson(id,x,y,now,work){
-  const L=LOOK[id==='adam'?'human':id]||LOOK.stakeholder,shirt=id==='human'||id==='adam'?PAL.adam:id==='stakeholder'?'#5d6b7d':PAL[id];
-  const bob=work&&!reduce?Math.floor(now/120)%2:0;x=Math.round(x);y=Math.round(y);
-  cx.fillStyle=shirt;cx.fillRect(x-6,y+1,12,8);cx.fillStyle=dk(shirt,.25);cx.fillRect(x-7,y+2+bob,2,6);cx.fillRect(x+5,y+2+(work?1-bob:0),2,6);
-  cx.fillStyle=L.s;cx.fillRect(x-4,y-8,8,9);cx.fillStyle=L.h;cx.fillRect(x-4,y-9,8,4);cx.fillRect(x-4,y-9,2,7);
-  cx.fillStyle='#16181d';cx.fillRect(x-1,y-4,1,1);cx.fillRect(x+2,y-4,1,1);
-}
-function drawMission(now,dt){
-  const D=PAL.dark,i=idx,e=E[i],last=i===E.length-1,ph=phase(now),st=stageOf(i);
-  cx.fillStyle=D?'#0a1018':'#e9eff6';cx.fillRect(0,0,WW,WH);
-  cx.fillStyle=D?'#0d1622':'#dde6f0';cx.fillRect(0,182,WW,88);                /* floor */
-  /* wall screen */
-  cx.fillStyle=D?'#0f1e30':'#f7fbff';cx.fillRect(84,24,252,104);cx.strokeStyle=D?'#2a4466':'#9db7d6';cx.lineWidth=2;cx.strokeRect(84,24,252,104);
-  cx.fillStyle=D?'#16283d':'#dfe9f5';for(let k=1;k<4;k++){cx.fillRect(84,24+k*26,252,1);cx.fillRect(84+k*63,24,1,104);}
-  /* launch tower and rocket, built bottom-up */
-  const lift=last&&!reduce?Math.max(0,(ph-.25)/.75):0,ly=-lift*lift*140;
-  cx.fillStyle=D?'#3a516e':'#93a6bd';cx.fillRect(ROCK.x-6,ROCK.base,ROCK.w+12,5);cx.fillRect(ROCK.x+ROCK.w+6,ROCK.base-76,3,76);
-  cx.save();cx.beginPath();cx.rect(85,25,250,102);cx.clip();
-  const ok=approvedAt(i,ph);
-  for(let k=1;k<=5;k++){const y=ROCK.base-k*ROCK.h+ly,c=PAL[STC(k)];
-    let f=last?1:rocketFill(k,i,ph,ok);
-    cx.strokeStyle=D?'#2a4466':'#9db7d6';cx.lineWidth=1;cx.setLineDash([2,2]);
-    if(k<5)cx.strokeRect(ROCK.x+.5,y+.5,ROCK.w-1,ROCK.h-1);cx.setLineDash([]);
-    if(f>0){const h=Math.round((ROCK.h-1)*f);cx.fillStyle=c;
-      if(k<5)cx.fillRect(ROCK.x,y+ROCK.h-h,ROCK.w,h);
-      else{cx.beginPath();cx.moveTo(ROCK.x,y+ROCK.h);cx.lineTo(ROCK.x+ROCK.w/2,y+ROCK.h-(ROCK.h+4)*f);cx.lineTo(ROCK.x+ROCK.w,y+ROCK.h);cx.closePath();cx.fill();}
-      if(f<1&&!last&&!reduce&&Math.floor(now/300)%2){cx.fillStyle=lt(c,.5);cx.fillRect(ROCK.x,y+ROCK.h-h-1,ROCK.w,1);}}}
-  if(last&&ph>.2&&!reduce){const fy=ROCK.base+ly;for(let k=0;k<6;k++){cx.fillStyle=k%2?'#ffd27a':'#e5675a';cx.fillRect(ROCK.x+3+Math.random()*10,fy+Math.random()*10,2,3+Math.random()*6);}}
-  cx.restore();
-  /* consoles */
-  cx.fillStyle=D?'#18283b':'#c9d7e6';cx.fillRect(30,165,360,17);cx.fillStyle=D?'#101b28':'#b3c4d8';cx.fillRect(30,182,360,6);
-  const busy=new Set();if(!last&&e.a!=='adam')busy.add(e.a);
-  ['gary','kewpie','viktor','jennifer','ovy'].forEach(a=>{const [x,y]=MPOS[a],on=busy.has(a);
-    mPerson(a,x,y,now,on);
-    cx.fillStyle=on?(D?'#163a63':'#d6e6fb'):(D?'#0f1e30':'#eef3f9');cx.fillRect(x-12,y+18,24,10);
-    cx.strokeStyle=on?PAL[a]:(D?'#2a4466':'#9db7d6');cx.lineWidth=1;cx.strokeRect(x-11.5,y+18.5,23,9);
-    if(on&&!reduce){cx.fillStyle=PAL[a];for(let b=0;b<4;b++){const h=2+((Math.floor(now/180)+b*3)%5);cx.fillRect(x-8+b*5,y+26-h,3,h);}}
-    cx.fillStyle=(Math.floor(now/700)+x)%3?(D?'#3fbf7f':'#1f8a55'):(D?'#244a36':'#a9d8bf');cx.fillRect(x+9,y+29,2,2);});
-  /* Flight Director (Human) and the stakeholder */
-  cx.fillStyle=D?'#2a2414':'#f6ead2';cx.fillRect(166,226,88,14);cx.strokeStyle=PAL.adam;cx.lineWidth=1;cx.strokeRect(166.5,226.5,87,13);
-  mPerson('human',MPOS.human[0],MPOS.human[1],now,e.a==='adam'&&!last);
-  if(stakeOn(e,last))mPerson('stakeholder',MPOS.stakeholder[0],MPOS.stakeholder[1],now,false);
-  /* Mission Log cabinet: the drawer for the file's stage slides open as it lands */
-  const [lx,ly0,lw,lh]=MLOG;cx.fillStyle=D?'#1b2a3d':'#d3dfec';cx.fillRect(lx,ly0,lw,lh);cx.strokeStyle=D?'#3a516e':'#93a6bd';cx.strokeRect(lx+.5,ly0+.5,lw-1,lh-1);
-  for(let k=0;k<3;k++){const open=now<drawer.until&&k===Math.min(2,Math.floor((drawer.n-1)/2));cx.fillStyle=open?lt(PAL.accent,.2):(D?'#24384f':'#bccbdc');
-    cx.fillRect(lx+3-(open?4:0),ly0+4+k*14,lw-6,11);cx.fillStyle=D?'#5d738f':'#7d8fa8';cx.fillRect(lx+lw/2-4-(open?4:0),ly0+9+k*14,8,1);}
-  drawParts(dt);
-}
-const stakeOn=(e,last)=>!last&&(e.a==='adam'||(e.chat||[]).some(m=>m.from==='stakeholder'||m.to==='stakeholder'));
-function buildMission(){
-  WL.innerHTML='';MO={};
-  MO.hud=mk('mhud','');MO.screen=mk('mscreen','');place(MO.screen,[92,30]);MO.board=mk('mboard','');place(MO.board,[268,30]);
-  const fb=mk('wbtn','<span class="wlong">Mission </span>Log<b class="wcount">0</b>',WL,'button');fb.dataset.open='files';fb.setAttribute('aria-label','Mission Log: every file so far');place(fb,[MLOG[0]-6,MLOG[1]+MLOG[3]/2]);fb.style.transform='translate(-100%,-50%)';
-  ['gary','kewpie','viktor','jennifer','ovy','human','stakeholder'].forEach(id=>{const p=MPOS[id];
-    MO[id]=mk('wname',esc(id==='ovy'?'Ovy · Flight lead':id==='human'?'Human · Flight Director':WHOS[id]));MO[id].style.setProperty('--c',colv(id));
-    place(MO[id],id==='human'||id==='stakeholder'?[p[0],p[1]+40]:[p[0],p[1]+46]);});
-  MO.say=mk('wsay','');MO.say.style.display='none';MO.icon=mk('wicon','?');MO.icon.style.display='none';MO.parcel=mk('wparcel','');MO.parcel.style.display='none';
-}
-function missionOverlay(now){
-  const i=idx,e=E[i],last=i===E.length-1,ph=phase(now),st=stageOf(i),ok=approvedAt(i,ph);
-  const tk=RTK?RTK[i].reduce((a,b)=>a+b,0):null;
-  const hud=`<div><span>Mission clock</span>T+ ${$('time').textContent}</div><div><span>Stage</span>${last?5:st} of 5</div>${tk==null?'':`<div><span>Fuel used</span>${fmtTok(tk)} tokens</div>`}<div><span>Files</span>${filesUpTo(i).length}</div>`;
-  if(MO.hudS!==hud){MO.hudS=hud;MO.hud.innerHTML=hud;}
-  const gateWait=!!e.gate&&ph<.45&&!last,who=e.a==='adam'?'Human':A[e.a].name;
-  const scr=last?'<small>All five stages approved</small><b>Lift-off</b>':`<small>${esc(SNAME[st].replace(/ \(.*\)$/,''))}</small><b>${gateWait?'Waiting for Go from Human':esc(who)+' working'}</b>`;
-  if(MO.scrS!==scr){MO.scrS=scr;MO.screen.innerHTML=scr;}
-  let bd='<small>Go / No Go</small>';for(let k=1;k<=5;k++){const g=k<=ok,q=gateWait&&k===ok+1;
-    bd+=`<div><span>Stage ${k}</span><b class="${g?'go':q?'q':''}">${g?'GO':q?'?':k===st&&!last?'…':''}</b></div>`;}
-  if(MO.bdS!==bd){MO.bdS=bd;MO.board.innerHTML=bd;}
-  MO.stakeholder.style.display=stakeOn(e,last)?'':'none';
-  /* ? over the Flight Director while a gate waits */
-  MO.icon.style.display=gateWait?'':'none';if(gateWait){place(MO.icon,[MPOS.human[0],MPOS.human[1]-12]);fit(MO.icon);}
-  /* handover: the approved output slides along the consoles to the next agent */
-  if(!last&&e.hand&&ph>=.45&&ph<.95){const [f,t]=e.hand,a=MPOS[f]||MPOS.ovy,b=MPOS[t==='adam'?'human':t]||MPOS.ovy,k=Math.min(1,(ph-.45)/.4);
-    MO.parcel.style.display='';if(MO.parcel.textContent!=='📄 '+e.hand[2])MO.parcel.textContent='📄 '+e.hand[2];
-    place(MO.parcel,[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k-14]);fit(MO.parcel);}
-  else MO.parcel.style.display='none';
-  const s=MC.say,on=s&&now<s.until;MO.say.style.display=on?'':'none';
-  if(on){if(MO.say.dataset.t!==s.text){MO.say.dataset.t=s.text;MO.say.textContent=s.text;MO.say.style.setProperty('--c',colv(s.who));}
-    const p=MPOS[s.who]||MPOS.ovy;place(MO.say,[p[0],p[1]-12]);MO.say.style.transform=`translate(${p[0]>WW*.68?-88:p[0]<WW*.32?-12:-50}%,-100%)`;fit(MO.say);}
-  ['gary','kewpie','viktor','jennifer','ovy','human','stakeholder'].forEach(id=>fit(MO[id]));fit(WL.querySelector('.wbtn'));
-}
-
 /* ================= chat window ================= */
 
 const chatLi=m=>`<li style="--c:${colv(m.from)}">${avatar(m.from)}<div><div class="cmeta"><b>${esc(WHOS[m.from]||m.from)}</b> to ${esc(WHOS[m.to]||m.to)} · ${fmtTime(new Date(m.t))}</div><div class="ctext">${esc(m.text)}</div></div></li>`;
@@ -1195,7 +1089,6 @@ const seatOf=w=>w==='human'||w==='stakeholder'?'adam':w;
 function speak(m,ms){
   const now=vt();
   if(VIEW==='office'){Object.values(CHARS).forEach(x=>x.say=null);const c=CHARS[m.from];if(c)c.say={text:sayOf(m),until:now+ms};}
-  else if(VIEW==='mission'){MC.say={who:m.from,text:sayOf(m),until:now+ms};}
   else{const a=seatOf(m.from),b=seatOf(m.to);if(a!==b&&A[a]&&A[b]){const p=svgEl('path',{d:arc(a,b),class:'talk'});$('live').appendChild(p);later(()=>p.remove(),ms,'fx');}}
 }
 function chatVis(on){document.body.classList.toggle('nochat',!on);$('chattog').textContent=on?'Hide chat':'Show chat';$('chattog').setAttribute('aria-expanded',on);try{localStorage.setItem('sim-chat',on?'1':'0')}catch(e){}}
@@ -1206,8 +1099,6 @@ chatVis((()=>{try{return localStorage.getItem('sim-chat')!=='0'}catch(e){return 
 function fileFly(i){
   clearPops();const e=E[i];let box,from,to,landed=()=>{};
   if(VIEW==='office'){const c=CHARS[e.a==='adam'?'human':e.a];box=WL;from=[c.sx??WW/2,(c.sy??WH/2)-6];to=iso(CAB[0]+.4,CAB[1]+.6,CAB[4]+6);
-    landed=()=>{drawer={n:stageOf(i),until:vt()+1500/speed};};}
-  else if(VIEW==='mission'){const p=MPOS[e.a==='adam'?'human':e.a]||MPOS.ovy;box=WL;from=[p[0],p[1]-8];to=[MLOG[0]+MLOG[2]/2,MLOG[1]+8];
     landed=()=>{drawer={n:stageOf(i),until:vt()+1500/speed};};}
   else{box=$('ring');const li=$('tr-'+e.a)?.querySelector('li.new');if(!li)return;const R0=box.getBoundingClientRect(),r=li.getBoundingClientRect();
     from=[50,50];to=[(r.left+r.width/2-R0.left)/R0.width*100,(r.top+r.height/2-R0.top)/R0.height*100];}
@@ -1234,7 +1125,7 @@ function afterRender(i,animate){
   if(!animate)firedFor=i;
   if(animate&&i===E.length-1&&VIEW!=='circle'&&!reduce){
     const c=PAL.dark?['#ffd27a','#4f9dff','#bcd9ff','#e5675a','#3fbf7f']:['#a86f00','#1f64c8','#6aa3ec','#c0392b','#1f8a55'];
-    const p=VIEW==='mission'?[210,40]:iso(SEAT.ovy[0],SEAT.ovy[1],30);
+    const p=iso(SEAT.ovy[0],SEAT.ovy[1],30);
     [0,500,1000].forEach(t=>later(()=>burst(p[0]+(Math.random()*40-20),p[1]-Math.random()*10,40,c),t/speed,'fx'));
   }
 }
@@ -1244,17 +1135,16 @@ function frame(now){
   if(VIEW==='circle'||document.hidden||idx<0)return;
   const ph=phase(now);
   if(VIEW==='office'){officeState(idx,ph,false);moveChars(dt);drawOffice(now,dt);officeOverlay(now);}
-  else if(VIEW==='mission'){drawMission(now,dt);missionOverlay(now);}
 }
 function setView(v){
   VIEW=v;try{localStorage.setItem('sim-view',v)}catch(e){}
-  document.body.classList.remove('v-circle','v-office','v-mission');document.body.classList.add('v-'+v);
+  document.body.classList.remove('v-circle','v-office');document.body.classList.add('v-'+v);
   document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
   $('legend').innerHTML=LEG[v];
   clearPops();PARTS=[];
   if(v==='office'){G={tw:30,th:15,ox:210,oy:50};buildOffice();Object.values(CHARS).forEach(c=>{c.vis=false;c.path=[];c.to=null;});}
-  if(v==='mission'){MC.say=null;buildMission();}
-  cv.setAttribute('aria-label',v==='mission'?'The run as mission control: each approved stage adds a section to the rocket':'The run as an office: the agents at their desks');
+  if(v==='office')setSpeed(1);  /* the Office plays at 1x by default: the walking and lounge habits read best at that pace */
+  cv.setAttribute('aria-label','The run as an office: the agents at their desks');
   if(idx>=0)render(idx,false);
   if(v==='circle')fitScene();
 }
@@ -1290,10 +1180,11 @@ $('play').onclick=()=>playing?pause():play();
 $('next').onclick=()=>{stop();go(idx+1,true);};
 $('prev').onclick=()=>{stop();go(idx-1,false);};
 $('restart').onclick=()=>{stop();idx=-1;setClock(T0,0);play();};
-document.querySelectorAll('.speed button[data-s]').forEach(b=>b.onclick=()=>{
-  speed=+b.dataset.s;document.querySelectorAll('.speed button[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+function setSpeed(n){
+  speed=n;document.querySelectorAll('.speed button[data-s]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.s===n));
   if(playing){cancel('tick');later(tick,dwell(idx),'tick');}
-});
+}
+document.querySelectorAll('.speed button[data-s]').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.s));
 document.addEventListener('keydown',ev=>{
   if(ev.target.closest?.('button,a,summary'))return;
   if(ev.key===' '){ev.preventDefault();playing?pause():play();}
