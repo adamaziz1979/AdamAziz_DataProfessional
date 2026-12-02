@@ -917,7 +917,7 @@ const HSIDE=[5.6,12.7],DOOR=[8.2,13.6],CAB=[0.05,1.1,0.8,2.6,34];
 const SITS=new Set([...Object.values(SEAT),...MEET,LOUNGE[4]]);
 const LOOK={ovy:{h:'#2b2118',s:'#e0b48f'},gary:{h:'#6b4a2b',s:'#f0c9a5'},kewpie:{h:'#1b1b22',s:'#d9a47a',l:1},viktor:{h:'#d8c27a',s:'#f2d0b0'},
   jennifer:{h:'#a4432a',s:'#f1c7a8',l:1},human:{h:'#3a2a1c',s:'#c98d62'},stakeholder:{h:'#8d8d8d',s:'#e7bf9b'}};
-const CHARS={};['ovy','gary','kewpie','viktor','jennifer','human','stakeholder'].forEach(id=>{CHARS[id]={id,x:0,y:0,path:[],to:null,seat:false,type:false,vis:false,say:null,icon:null,cheer:false};});
+const CHARS={};['ovy','gary','kewpie','viktor','jennifer','human','stakeholder'].forEach(id=>{CHARS[id]={id,x:0,y:0,path:[],to:null,seat:false,type:false,vis:false,say:null,icon:null,cheer:false,cheerAt:0};});
 let drawer={n:0,until:0},parcel=null;
 function route(a,b){
   if(Math.abs(a[0]-b[0])<.05||Math.abs(a[1]-b[1])<.05)return [b];
@@ -955,7 +955,7 @@ function officeState(i,ph,snap){
   if(!last&&e.hand&&ph>=.45){const [f,t]=e.hand;
     if(t==='adam'){T[f]=HSIDE;TY[f]=0;parcel=[f,'human',e.hand[2]];}
     else{T[f]=MEET[2];T[t]=MEET[3];TY[f]=TY[t]=0;parcel=[f,t,e.hand[2]];}}
-  Object.keys(CHARS).forEach(id=>{const c=CHARS[id];goTo(c,T[id],snap);c.type=!!TY[id];c.icon=IC[id]||null;c.cheer=last;});
+  Object.keys(CHARS).forEach(id=>{const c=CHARS[id];goTo(c,T[id],snap);c.type=!!TY[id];c.icon=IC[id]||null;if(last&&!c.cheer)c.cheerAt=vt();c.cheer=last;});
   if(snap)moveChars(0);
 }
 /* lounge habits, shown only while an agent waits in the lounge */
@@ -993,10 +993,11 @@ function drawChar(c,now){
   if(!c.vis)return;
   const [x0,y0]=iso(c.x,c.y),x=Math.round(x0),y=Math.round(y0),L=LOOK[c.id];
   const shirt=c.id==='human'?PAL.adam:c.id==='stakeholder'?'#5d6b7d':PAL[c.id];
-  const walk=c.path.length>0,st=walk&&!reduce?Math.floor(now/130)%2:0,sit=c.seat&&!walk,by=sit?3:0;
+  const walk=c.path.length>0,st=walk&&!reduce?Math.floor(now/130)%2:0,sit=c.seat&&!walk&&!c.cheer,by=sit?3:0;  /* celebrating: up from the chair, facing us */
   cx.fillStyle='rgba(0,0,0,.28)';cx.fillRect(x-4,y-1,9,2);
-  /* celebrating at the end: both arms up, bouncing in the chair (or on the spot), each at their own beat */
-  const cheer=c.cheer&&!walk,jy=cheer&&!reduce?-Math.round(Math.abs(Math.sin(now/170+c.x*1.7+c.y))*(sit?2:4)):0;
+  /* celebrating at the end: standing at their desk facing us, arms up, jumping 5 times together, then arms stay up */
+  if(c.cheer&&walk)c.cheerAt=now;  /* the 5 jumps start once they reach their desk */
+  const cheer=c.cheer&&!walk,ct=now-(c.cheerAt||now),jy=cheer&&!reduce&&ct<5*170*Math.PI?-Math.round(Math.abs(Math.sin(ct/170))*4):0;
   cx.save();cx.translate(0,jy);
   if(!sit){cx.fillStyle='#263246';cx.fillRect(x-3,y-5+st,2,5-st);cx.fillRect(x+1,y-4-st+1,2,4+st);}
   cx.fillStyle=shirt;cx.fillRect(x-4,y-12+by,8,7);
