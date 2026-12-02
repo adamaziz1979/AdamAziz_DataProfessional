@@ -385,6 +385,12 @@ body:not(.v-circle) .below .hd{display:flex;gap:12px;align-items:center;margin-b
 .wlabel{transform:translate(-50%,-50%);font-size:10.5px;color:var(--text);background:color-mix(in srgb,var(--card) 80%,transparent);padding:1px 6px;border-radius:5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
 .wbtn{pointer-events:auto;transform:translate(-50%,-100%);min-height:44px;min-width:44px;padding:0 10px;font-size:12.5px;font-weight:700;border-radius:10px;background:var(--card);border:1.5px solid var(--accent);box-shadow:var(--shadow);white-space:nowrap}
 .wbtn b{display:inline-block;min-width:20px;margin-left:4px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--bg);font-size:11px}
+.wstages{left:8px;top:8px;background:color-mix(in srgb,var(--card) 90%,transparent);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:11px;line-height:1.55;color:var(--muted);z-index:2}
+.wstages div{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.wstages i{font-style:normal;flex:0 0 13px;width:13px;height:13px;border-radius:4px;border:1.5px solid var(--muted);display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;line-height:1}
+.wstages .ok{color:var(--text)}.wstages .ok i{background:var(--good);border-color:var(--good);color:#0c121a}
+.wstages .pop i{animation:tickpop .7s ease-out}
+@keyframes tickpop{0%{transform:scale(.2)}55%{transform:scale(1.6)}100%{transform:scale(1)}}
 .fpop{pointer-events:auto;transform:translate(-50%,-50%);display:inline-flex;gap:5px;align-items:center;background:var(--card);color:var(--text);border:1.5px solid var(--accent);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:600;white-space:nowrap;text-decoration:none;box-shadow:var(--shadow);z-index:6;min-height:30px;position:absolute}
 .fpop:hover,.fpop:focus-visible{text-decoration:underline;color:var(--accent)}
 .talk{fill:none;stroke:var(--accent);stroke-width:4;vector-effect:non-scaling-stroke;stroke-linecap:round;opacity:.55;animation:talkglow 1s ease-in-out infinite}
@@ -396,6 +402,7 @@ body:not(.v-circle) .below .hd{display:flex;gap:12px;align-items:center;margin-b
   .wlabel{font-size:8px}
   .fpop{font-size:10.5px;padding:2px 6px;min-height:24px}
   .wbtn{font-size:11px}
+  .wstages{left:4px;top:4px;padding:3px 6px;font-size:8.5px;line-height:1.45}.wstages i{flex-basis:10px;width:10px;height:10px;font-size:7.5px}
 }
 /* chat window */
 .loghd,.chathd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
@@ -835,11 +842,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const avatar=w=>A[w]&&A[w].img?`<img class="cav" src="${A[w].img}" alt="" style="--c:${colv(w)}">`:`<span class="cav" aria-hidden="true" style="--c:${colv(w)}">${w==='stakeholder'?esc(SHORT[0]):'H'}</span>`;
 const LEG={
   circle:'<span><i class="lg mv"></i>Work moves between agents</span><span><i class="lg hand"></i>Handover after approval</span><span><i class="lg spoke"></i>Output being made</span>',
-  office:'<span>At a desk: working</span><span>? Ovy waiting for Human\'s approval</span><span>Meeting room: interviews and handovers</span><span>Lounge: not working right now</span><span>Every output is filed in the Files cabinet</span>',
+  office:'<span>At a desk: working</span><span>? Ovy waiting for Human\'s approval</span><span>Meeting room: interviews and handovers</span><span>Lounge: not working right now</span><span>Every output is filed in the Files cabinet</span><span>✓ Stage approved by Human</span>',
 };
 
 /* ---------- files: every output so far, grouped by stage ---------- */
 function stageOf(k){const e=E[k];if(e.a==='adam')return 5;if(e.gate)return Math.min(5,e.gate);if(A[e.a].stage)return A[e.a].stage;return Math.min(5,1+E.slice(0,k).filter(x=>x.gate).length);}
+const STAGE_SHORT={1:'Business Requirements',2:'KPI Development',3:'Data Visualisation',4:'Dashboard',5:'Review and Handover'};
 const SNAME={1:'Stage 1: Business Requirements (Gary)',2:'Stage 2: KPI Development (Kewpie)',3:'Stage 3: Data Visualisation (Viktor)',4:'Stage 4: Dashboard (Jennifer)',5:'Stage 5: Review and handover'};
 function filesUpTo(i){
   const out=E.slice(0,i+1).map((e,k)=>({k,s:stageOf(k),a:e.a,o:e.o,f:e.f,d:e.d}));
@@ -909,7 +917,7 @@ const HSIDE=[5.6,12.7],DOOR=[8.2,13.6],CAB=[0.05,1.1,0.8,2.6,34];
 const SITS=new Set([...Object.values(SEAT),...MEET,LOUNGE[4]]);
 const LOOK={ovy:{h:'#2b2118',s:'#e0b48f'},gary:{h:'#6b4a2b',s:'#f0c9a5'},kewpie:{h:'#1b1b22',s:'#d9a47a',l:1},viktor:{h:'#d8c27a',s:'#f2d0b0'},
   jennifer:{h:'#a4432a',s:'#f1c7a8',l:1},human:{h:'#3a2a1c',s:'#c98d62'},stakeholder:{h:'#8d8d8d',s:'#e7bf9b'}};
-const CHARS={};['ovy','gary','kewpie','viktor','jennifer','human','stakeholder'].forEach(id=>{CHARS[id]={id,x:0,y:0,path:[],to:null,seat:false,type:false,vis:false,say:null,icon:null};});
+const CHARS={};['ovy','gary','kewpie','viktor','jennifer','human','stakeholder'].forEach(id=>{CHARS[id]={id,x:0,y:0,path:[],to:null,seat:false,type:false,vis:false,say:null,icon:null,cheer:false};});
 let drawer={n:0,until:0},parcel=null;
 function route(a,b){
   if(Math.abs(a[0]-b[0])<.05||Math.abs(a[1]-b[1])<.05)return [b];
@@ -938,7 +946,7 @@ function officeState(i,ph,snap){
   ['ovy','gary','kewpie','viktor','jennifer'].forEach((a,k)=>{T[a]=a==='ovy'?SEAT.ovy:LOUNGE[k];});
   T.human=SEAT.human;T.stakeholder=null;
   const talkers=new Set();(e.chat||[]).forEach(m=>{if(m.from==='stakeholder')talkers.add(m.to);if(m.to==='stakeholder')talkers.add(m.from);});
-  if(last){['ovy','gary','kewpie','viktor','jennifer'].forEach(a=>T[a]=SEAT[a]);IC.ovy='✓ Done';}
+  if(last){['ovy','gary','kewpie','viktor','jennifer','human'].forEach(a=>T[a]=SEAT[a]);if(E.some(x=>x.a==='adam'))T.stakeholder=HSIDE;IC.ovy='✓ Done';}  /* the end: everyone at their desk, celebrating */
   else if(e.a==='adam'){T.stakeholder=MEET[4];T.ovy=MEET[0];T.human=MEET[1];}
   else{T[e.a]=SEAT[e.a];TY[e.a]=1;}
   if(!last&&talkers.size){T.stakeholder=MEET[4];let k=0;talkers.forEach(a=>{if(a in T&&a!=='stakeholder'){T[a]=MEET[k++%4];TY[a]=0;}});}
@@ -947,7 +955,7 @@ function officeState(i,ph,snap){
   if(!last&&e.hand&&ph>=.45){const [f,t]=e.hand;
     if(t==='adam'){T[f]=HSIDE;TY[f]=0;parcel=[f,'human',e.hand[2]];}
     else{T[f]=MEET[2];T[t]=MEET[3];TY[f]=TY[t]=0;parcel=[f,t,e.hand[2]];}}
-  Object.keys(CHARS).forEach(id=>{const c=CHARS[id];goTo(c,T[id],snap);c.type=!!TY[id];c.icon=IC[id]||null;});
+  Object.keys(CHARS).forEach(id=>{const c=CHARS[id];goTo(c,T[id],snap);c.type=!!TY[id];c.icon=IC[id]||null;c.cheer=last;});
   if(snap)moveChars(0);
 }
 /* lounge habits, shown only while an agent waits in the lounge */
@@ -987,16 +995,22 @@ function drawChar(c,now){
   const shirt=c.id==='human'?PAL.adam:c.id==='stakeholder'?'#5d6b7d':PAL[c.id];
   const walk=c.path.length>0,st=walk&&!reduce?Math.floor(now/130)%2:0,sit=c.seat&&!walk,by=sit?3:0;
   cx.fillStyle='rgba(0,0,0,.28)';cx.fillRect(x-4,y-1,9,2);
+  /* celebrating at the end: both arms up, bouncing in the chair (or on the spot), each at their own beat */
+  const cheer=c.cheer&&!walk,jy=cheer&&!reduce?-Math.round(Math.abs(Math.sin(now/170+c.x*1.7+c.y))*(sit?2:4)):0;
+  cx.save();cx.translate(0,jy);
   if(!sit){cx.fillStyle='#263246';cx.fillRect(x-3,y-5+st,2,5-st);cx.fillRect(x+1,y-4-st+1,2,4+st);}
   cx.fillStyle=shirt;cx.fillRect(x-4,y-12+by,8,7);
-  const bob=c.type&&sit&&!reduce?Math.floor(now/110)%2:0;cx.fillStyle=dk(shirt,.25);cx.fillRect(x-5,y-11+by+bob,1,5);cx.fillRect(x+4,y-11+by+(c.type&&sit?1-bob:0),1,5);
+  const bob=c.type&&sit&&!reduce?Math.floor(now/110)%2:0;cx.fillStyle=dk(shirt,.25);
+  if(cheer){cx.fillRect(x-6,y-18+by,1,7);cx.fillRect(x+5,y-18+by,1,7);cx.fillStyle=L.s;cx.fillRect(x-6,y-20+by,1,2);cx.fillRect(x+5,y-20+by,1,2);}
+  else{cx.fillRect(x-5,y-11+by+bob,1,5);cx.fillRect(x+4,y-11+by+(c.type&&sit?1-bob:0),1,5);}
   cx.fillStyle=L.s;cx.fillRect(x-3,y-18+by,6,6);
   cx.fillStyle=L.h;
   if(sit){cx.fillRect(x-3,y-19+by,6,6);}  /* seated at a desk: we see the back of the head */
   else{cx.fillRect(x-3,y-19+by,6,3);cx.fillStyle='#16181d';cx.fillRect(x-2,y-15+by,1,1);cx.fillRect(x+1,y-15+by,1,1);cx.fillStyle=L.h;}
   if(L.l){cx.fillRect(x-4,y-18+by,1,7);cx.fillRect(x+3,y-18+by,1,7);}
-  if(inLounge(c))loungeAct(c,x,y,by,now);
-  c.sx=x;c.sy=y-21+by;
+  if(inLounge(c)&&!c.cheer)loungeAct(c,x,y,by,now);
+  cx.restore();
+  c.sx=x;c.sy=y-21+by+jy;
 }
 function drawOffice(now,dt){
   const D=PAL.dark;
@@ -1041,6 +1055,7 @@ function buildOffice(){
   const fb=mk('wbtn','Files<b class="wcount">0</b>',WL,'button');fb.dataset.open='files';fb.setAttribute('aria-label','Files cabinet: every file so far');place(fb,iso(CAB[0]+.85,CAB[1]+CAB[3],12));fb.style.transform='translate(-15%,-50%)';
   Object.keys(CHARS).forEach(id=>{OV[id]={name:mk('wname',esc(WHOS[id])),say:mk('wsay',''),icon:mk('wicon','')};Object.values(OV[id]).forEach(x=>x.style.display='none');OV[id].name.style.setProperty('--c',colv(id));OV[id].say.style.setProperty('--c',colv(id));});
   OV.parcel=mk('wparcel','');
+  OV.stages=mk('wstages',[1,2,3,4,5].map(n=>`<div data-s="${n}"><i></i>Stage ${n}: ${STAGE_SHORT[n]}</div>`).join(''));OV.done=new Set();
 }
 function officeOverlay(now){
   Object.values(CHARS).forEach(c=>{const o=OV[c.id];if(!o)return;
@@ -1060,6 +1075,10 @@ function officeOverlay(now){
     OV.parcel.style.transform=`translate(${px>WW*.68?-88:px<WW*.32?-12:-50}%,-100%)`;fit(OV.parcel);}
   else OV.parcel.style.display='none';
   fit(WL.querySelector('.wbtn'));
+  /* stage checklist: a stage is ticked once the Human approves it; a new tick pops while the run plays */
+  const done=new Set(E.slice(0,idx+1).filter(x=>x.gate).map(x=>x.gate));
+  if([...done].join()!==[...OV.done].join()){OV.stages.querySelectorAll('div').forEach(d=>{const n=+d.dataset.s,on=done.has(n);
+    d.classList.toggle('ok',on);d.querySelector('i').textContent=on?'✓':'';d.classList.toggle('pop',on&&!OV.done.has(n)&&playing&&!reduce);});OV.done=done;}
 }
 
 /* ================= chat window ================= */
@@ -1124,7 +1143,8 @@ function afterRender(i,animate){
   fileCount(i);
   if(animate&&firedFor!==i){firedFor=i;later(()=>{if(idx===i)fileFly(i);},700/speed,'fx');}
   if(!animate)firedFor=i;
-  if(animate&&i===E.length-1&&VIEW!=='circle'&&!reduce){
+  /* the same celebration for every approved stage and for the end of the run */
+  if(animate&&VIEW!=='circle'&&!reduce&&(i===E.length-1||E[i].gate)){
     const c=PAL.dark?['#ffd27a','#4f9dff','#bcd9ff','#e5675a','#3fbf7f']:['#a86f00','#1f64c8','#6aa3ec','#c0392b','#1f8a55'];
     const p=iso(SEAT.ovy[0],SEAT.ovy[1],30);
     [0,500,1000].forEach(t=>later(()=>burst(p[0]+(Math.random()*40-20),p[1]-Math.random()*10,40,c),t/speed,'fx'));
